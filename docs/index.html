@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Windows Steam版 Full Throttle Remastered のゲーム紹介と、非公式日本語化パッチのダウンロード・導入手順。">
+  <title>Full Throttle Remastered 日本語化パッチ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Full Throttle<br>Remastered</h1>
+      <p class="subtitle">非公式日本語化パッチ</p>
+      <p>バイク乗りのベンが活躍するグラフィックアドベンチャーを、<br class="desktop">漢字・カナ混じりの日本語字幕で楽しめます。</p>
+      <a class="button" href="https://github.com/zarame0141/full-throttle-remastered-ja/releases/latest">日本語化パッチをダウンロード <span aria-hidden="true">↗</span></a>
+      <p class="compat">Windows 10 / 11（64ビット）・Steam版 1.1.891868</p>
+    </div>
+  </header>
+  <nav aria-label="ページ内メニュー">
+    <div class="wrap"><a href="#game">ゲーム紹介</a><a href="#patch">日本語化の範囲</a><a href="#install">導入手順</a></div>
+  </nav>
+  <main class="wrap">
+    <section id="game">
+      <h2>どんなゲーム？</h2>
+      <p>荒野を走るバイク集団「ポールキャッツ」のリーダー、ベン・スロットルが、ある殺人事件に巻き込まれます。道中で出会う人物と話し、周囲を調べ、手に入れたアイテムを使いながら事件の真相に迫る、ポイント＆クリック式のアドベンチャーです。</p>
+      <p>原作はルーカスアーツが1995年に発売。リマスター版ではグラフィックと音声が刷新され、オリジナル版の画面にも切り替えられます。</p>
+      <p class="links"><a href="https://www.doublefine.com/games/full-throttle-remastered">Double Fine 公式サイト ↗</a><a href="https://store.steampowered.com/app/228360/Full_Throttle_Remastered/">Steam ストア ↗</a></p>
+    </section>
+    <section id="patch">
+      <h2>日本語化の範囲</h2>
+      <p>本編の台詞・字幕、開発者コメンタリー、一部のメニューを日本語化します。画像に描かれた文字やクラシック表示は対象外です。ゲーム本体は別途必要です。</p>
+    </section>
+    <section id="install">
+      <h2>導入手順</h2>
+      <ol>
+        <li>ゲームを終了し、<a href="https://github.com/zarame0141/full-throttle-remastered-ja/releases/latest">GitHub のリリース</a>から自動導入用ZIPをダウンロードします。</li>
+        <li>旧版を導入済みの場合は、同梱の <a href="https://github.com/zarame0141/full-throttle-remastered-ja/blob/main/README-auto-ja.txt">README-auto-ja.txt</a> に従って、以前のファイルを退避します。</li>
+        <li>ZIPを展開し、<code>version.dll</code> と <code>ftr-ja-setup</code> フォルダを <code>Throttle.exe</code> と同じ場所に置きます。</li>
+        <li>Steamからゲームを起動します。初回は手元のゲームデータからパッチを生成するため、画面が出るまで時間がかかります。</li>
+        <li>ゲーム設定でテキスト言語を「英語」にし、字幕をオンにします。</li>
+      </ol>
+      <p class="links"><a href="https://github.com/zarame0141/full-throttle-remastered-ja">ソースコードと詳しい説明 ↗</a></p>
+    </section>
+  </main>
+  <footer><div class="wrap">Full Throttle Remastered の非公式ファン翻訳です。</div></footer>
+</body>
+</html>

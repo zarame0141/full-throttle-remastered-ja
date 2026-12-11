@@ -1,6 +1,8 @@
 # Full Throttle Remastered 日本語化パッチ
 
-Windows Steam版 1.1.891868 の非公式日本語化です。本編の台詞と字幕3,030件、開発者コメンタリー520件の校正済み訳文と、日本語UIを収録しています。ゲーム本体のデータは利用者のインストール先から読み取ります。
+このリポジトリでは、ゲーム『Full Throttle Remastered』の Windows Steam版 1.1.891868 を日本語で遊ぶための非公式日本語化ファイルとソースコードを公開しています。本編の台詞と字幕3,030件、開発者コメンタリー520件の校正済み訳文と、日本語UIを収録しています。ゲーム本体のデータは利用者のインストール先から読み取ります。
+
+[ゲーム紹介・導入ガイド](https://zarame0141.github.io/full-throttle-remastered-ja/) · [日本語化パッチのダウンロード](https://github.com/zarame0141/full-throttle-remastered-ja/releases/latest)
 
 ## 組み立て
 
