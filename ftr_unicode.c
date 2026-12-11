@@ -131,16 +131,97 @@ static void enable(unsigned mode) {
                      : "Mode 1: draw hook installed.\r\n");
 }
 
+
+#ifdef FTR_FIRST_RUN
+/* Defer child-process creation until the executable entry point, outside
+   the Windows loader lock. The supported build starts with a five-byte CALL. */
+__attribute__((used)) static uintptr_t entry_address;
+static const unsigned char entry_bytes[5] = {0xe8,0xc6,0x06,0x00,0x00};
+
+__attribute__((noinline, used)) static void first_run(void) {
+    DWORD old, ignored;
+    unsigned char *entry = (unsigned char *)entry_address;
+    if (!VirtualProtect(entry, 5, PAGE_EXECUTE_READWRITE, &old))
+        ExitProcess(1);
+    for (unsigned i = 0; i < 5; ++i) entry[i] = entry_bytes[i];
+    FlushInstructionCache(GetCurrentProcess(), entry, 5);
+    VirtualProtect(entry, 5, old, &ignored);
+
+    WCHAR folder[MAX_PATH];
+    if (!GetModuleFileNameW(self_module, folder, MAX_PATH)) return;
+    WCHAR *end = folder + lstrlenW(folder);
+    while (end > folder && end[-1] != L'\\') --end;
+    if (end == folder) return;
+    end[-1] = 0;
+    WCHAR marker[MAX_PATH + 40], helper[MAX_PATH + 40], command[MAX_PATH * 2 + 48];
+    wsprintfW(marker, L"%s\\ftr-ja-generated-v2", folder);
+    wsprintfW(helper, L"%s\\ftr-ja-setup\\ftr-ja-setup.exe", folder);
+    if (GetFileAttributesW(marker) != INVALID_FILE_ATTRIBUTES) {
+        enable(2);
+        return;
+    }
+    wsprintfW(command, L"\"%s\" \"%s\"", helper, folder);
+    STARTUPINFOW start = { sizeof(start) };
+    PROCESS_INFORMATION child;
+    DWORD result = 1;
+    if (CreateProcessW(helper, command, NULL, NULL, FALSE, CREATE_NO_WINDOW,
+                       NULL, folder, &start, &child)) {
+        CloseHandle(child.hThread);
+        if (WaitForSingleObject(child.hProcess, INFINITE) == WAIT_OBJECT_0)
+            GetExitCodeProcess(child.hProcess, &result);
+        CloseHandle(child.hProcess);
+    }
+    if (result == 0 && GetFileAttributesW(marker) != INVALID_FILE_ATTRIBUTES) {
+        status("First-run generation completed.\r\n");
+        enable(2);
+    } else {
+        status("First-run generation failed. See ftr-ja-setup-error.log.\r\n");
+        MessageBoxW(NULL, L"Japanese patch setup failed. See ftr-ja-setup-error.log.",
+                    L"Full Throttle Remastered", MB_OK | MB_ICONERROR);
+        ExitProcess(1);
+    }
+}
+
+__attribute__((naked, used)) static void entry_hook(void) {
+    __asm__("pushfl\n pushal\n call _first_run\n popal\n popfl\n jmp *_entry_address\n");
+}
+
+static void defer_first_run(void) {
+    unsigned char *base = (unsigned char *)GetModuleHandleW(NULL);
+    IMAGE_DOS_HEADER *dos = (IMAGE_DOS_HEADER *)base;
+    if (!base || dos->e_magic != IMAGE_DOS_SIGNATURE) return;
+    IMAGE_NT_HEADERS32 *pe = (IMAGE_NT_HEADERS32 *)(base + dos->e_lfanew);
+    if (pe->Signature != IMAGE_NT_SIGNATURE || pe->FileHeader.Machine != IMAGE_FILE_MACHINE_I386 ||
+        pe->FileHeader.TimeDateStamp != 0x59827c66 || pe->OptionalHeader.SizeOfImage != 0x7c7000 ||
+        pe->OptionalHeader.AddressOfEntryPoint != 0x3c4656) return;
+    unsigned char *entry = base + pe->OptionalHeader.AddressOfEntryPoint;
+    for (unsigned i = 0; i < 5; ++i)
+        if (entry[i] != entry_bytes[i]) return;
+    DWORD old, ignored;
+    if (!VirtualProtect(entry, 5, PAGE_EXECUTE_READWRITE, &old)) return;
+    entry_address = (uintptr_t)entry;
+    uint32_t delta = (uint32_t)((uintptr_t)entry_hook - ((uintptr_t)entry + 5));
+    entry[0] = 0xe9;
+    for (unsigned i = 0; i < 4; ++i) entry[i+1] = (unsigned char)(delta >> (8*i));
+    FlushInstructionCache(GetCurrentProcess(), entry, 5);
+    VirtualProtect(entry, 5, old, &ignored);
+}
+#endif
+
 BOOL WINAPI DllMain(HINSTANCE dll, DWORD reason, LPVOID reserved) {
     (void)reserved;
     if (reason == DLL_PROCESS_ATTACH) {
         self_module = dll;
         DeleteFileW(L"ftr-unicode.log");
         DisableThreadLibraryCalls(dll);
-        unsigned mode = test_mode();
         AddVectoredExceptionHandler(0, observe_exception);
+#ifdef FTR_FIRST_RUN
+        defer_first_run();
+#else
+        unsigned mode = test_mode();
         if (mode) enable(mode);
         else status("Mode 0: version forwarding only. No game code altered.\r\n");
+ #endif
     }
     return TRUE;
 }

@@ -39,13 +39,7 @@ def patch_text(raw, name, stride, codepoints, legacy):
         result.extend(payload + b'\0')
     return result
 
-def build(game, font, compiler, output):
-    game = game.resolve()
-    output = output.resolve()
-    if output.is_relative_to(game) or output.exists():
-        raise ValueError('Choose a new ZIP path outside the game folder')
-    if (game / 'build.version').read_text().strip() != 'Throttle-1.1.891868':
-        raise ValueError('Unsupported game version')
+def prepare(font):
     header = (ROOT / 'ftr_unicode_slots.h').read_text(encoding='ascii')
     codepoints = [int(h, 16) for h in re.findall(r'0x([0-9a-fA-F]{4})', header)]
     if codepoints != sorted(set(codepoints)):
@@ -53,6 +47,29 @@ def build(game, font, compiler, output):
     legacy = {int(k): v for k, v in load('legacy_slots.json').items()}
     codes = [*range(0x400, 0x400 + len(codepoints)), *legacy]
     masks = render_masks(''.join(map(chr, codepoints)) + ''.join(legacy.values()), font)
+
+    return codepoints, legacy, codes, masks
+
+def resources(archive, codepoints, legacy, codes, masks):
+    valid = set(codepoints)
+    yield 'fonts/fonts.dir', archive.get('fonts/fonts.dir')
+    for name, stride in [('uitext', 8), ('speech', 32)]:
+        path = f'localization/en.{name}.info'
+        yield path, patch_text(archive.get(path), name, stride, valid, legacy)
+    for name in load('font_names.json'):
+        texture = name[:-5] + '.ftx'
+        metrics, atlas = patch_font(archive.get(name), archive.get(texture), masks, codes)
+        yield name, metrics
+        yield texture, atlas
+
+def build(game, font, compiler, output):
+    game = game.resolve()
+    output = output.resolve()
+    if output.is_relative_to(game) or output.exists():
+        raise ValueError('Choose a new ZIP path outside the game folder')
+    if (game / 'build.version').read_text().strip() != 'Throttle-1.1.891868':
+        raise ValueError('Unsupported game version')
+    codepoints, legacy, codes, masks = prepare(font)
 
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         tmp = Path(tmp)
@@ -68,15 +85,8 @@ def build(game, font, compiler, output):
             z.write(dll, 'version.dll')
             z.write(ROOT / 'OFL-BIZ-UDPGothic.txt', 'OFL-BIZ-UDPGothic.txt')
             z.writestr('ftr-unicode-mode.txt', '2\r\n')
-            z.writestr('fonts/fonts.dir', archive.get('fonts/fonts.dir'))
-            for name, stride in [('uitext', 8), ('speech', 32)]:
-                path = f'localization/en.{name}.info'
-                z.writestr(path, patch_text(archive.get(path), name, stride, set(codepoints), legacy))
-            for name in load('font_names.json'):
-                texture = name[:-5] + '.ftx'
-                metrics, atlas = patch_font(archive.get(name), archive.get(texture), masks, codes)
-                z.writestr(name, metrics)
-                z.writestr(texture, atlas)
+            for name, data in resources(archive, codepoints, legacy, codes, masks):
+                z.writestr(name, data)
         with ZipFile(staging) as z:
             if z.testzip() is not None:
                 raise ValueError('ZIP integrity check failed')

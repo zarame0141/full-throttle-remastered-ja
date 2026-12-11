@@ -28,7 +28,10 @@ def patch_font(font, texture, masks, codes):
     bottom = max(struct.unpack_from('<H', font, base + i * 16 + 6)[0] for i in range(count)) + 1
     ref = struct.unpack_from('<H', font, 28 + 2 * (0xA1 - 1))[0]
     rx0, ry0, rx1, ry1 = struct.unpack_from('<HHHH', font, base + 16 * ref)
-    gw, gh = rx1 - rx0, ry1 - ry0
+    # The original inverted exclamation mark is tall and unusually narrow.
+    # Use its height as the scale reference, with a wider cell for Japanese.
+    gh = ry1 - ry0
+    gw = max(1, round(gh * 0.78))
     new_width = width
     columns = new_width // (gw + 1)
     assert columns > 0
@@ -37,9 +40,9 @@ def patch_font(font, texture, masks, codes):
         new_width *= 2
         columns = new_width // (gw + 1)
         end = bottom + ((len(codes) + columns - 1) // columns) * (gh + 1)
-    while end > 4096 and min(gw, gh) > 1:
-        gw -= 1
+    while end > 4096 and gh > 1:
         gh -= 1
+        gw = max(1, round(gh * 0.78))
         columns = new_width // (gw + 1)
         end = bottom + ((len(codes) + columns - 1) // columns) * (gh + 1)
     new_height = max(height, 1 << (end - 1).bit_length())

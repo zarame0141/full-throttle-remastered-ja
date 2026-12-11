@@ -25,3 +25,15 @@ python build.py --game "C:\Games\Full Throttle Remastered" --font "C:\Fonts\BIZU
 - ftr_unicode.c はゲーム内の日本語描画を補助するDLLのソースです。
 - speech-editorial.tsv は台詞・字幕の校正原稿です。speech.json と uitext.json は配布版の表示用エンコード済み差し替えデータです。
 - OFL-BIZ-UDPGothic.txt はフォント用のライセンスです。コードと訳文のライセンスは未指定です。
+
+## 初回起動で自動導入するZIP
+
+GitHubの Releases で、Windows 10/11 64ビット向けの初回起動用ZIPを配布します。
+展開して version.dll と ftr-ja-setup を Throttle.exe のフォルダに置き、ゲームを起動します。
+以前の日本語化がある場合は、先に同梱の README-auto-ja.txt の手順で退避してください。
+初回に手元の full.data からフォントと翻訳データを生成します。
+
+配布用ZIPのビルドには、上記のビルド環境と PyInstaller が必要です。
+
+    python -m pip install PyInstaller
+    python package_auto.py --compiler "C:\llvm-mingw\bin\i686-w64-mingw32-clang.exe" --font "C:\Fonts\BIZUDPGothic-Regular.ttf" --output Full-Throttle-Remastered-ja-auto-setup.zip
